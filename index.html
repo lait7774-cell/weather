@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐱 貓咪天氣預報 - 臺中市</title>
+    <style>
+        /* --- 基礎和可愛貓咪風樣式 --- */
+        :root {
+            /* 貓咪配色 */
+            --cat-pink: #ffc0cb; /* 溫暖粉 */
+            --cat-yellow: #fff3e0; /* 奶黃背景 */
+            --cat-blue: #87ceeb; /* 天空藍 */
+            --cat-dark: #333333; /* 深色文字 */
+            --cat-accent: #ff7f50; /* 亮橘色強調 */
+            --cat-font: 'Arial Rounded MT Bold', 'Varela Round', 'Comfortaa', sans-serif;
+        }
+
+        /* 重置和基礎字體 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--cat-font);
+            background-color: var(--cat-yellow);
+            color: var(--cat-dark);
+            line-height: 1.6;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /* 網頁主容器 */
+        .weather-app {
+            background-color: #ffffff;
+            border-radius: 25px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1), 0 5px 10px rgba(0, 0, 0, 0.05);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            border: 5px solid var(--cat-pink);
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* 標題 */
+        h1 {
+            text-align: center;
+            color: var(--cat-accent);
+            margin-bottom: 25px;
+            font-size: 2.5rem;
+            text-shadow: 1px 1px 0 var(--cat-dark);
+        }
+
+        /* 載入中/錯誤訊息 */
+        #loading, #error-message {
+            text-align: center;
+            font-size: 1.2rem;
+            color: var(--cat-dark);
+            padding: 20px;
+        }
+
+        /* --- 主要天氣資訊區塊 (當前時段) --- */
+        #current-forecast {
+            background: linear-gradient(135deg, var(--cat-pink), var(--cat-blue));
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease-in-out;
+        }
+
+        #current-forecast:hover {
+            transform: translateY(-5px);
+        }
+
+        .current-header {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .current-header span {
+            margin-left: 10px;
+        }
+
+        /* 當前天氣 icon */
+        .weather-icon {
+            font-size: 5rem; /* 大 icon */
+            display: block;
+            margin: 0 auto 10px;
+            animation: pulse 2s infinite; /* 動畫效果 */
+            line-height: 1;
+        }
+
+        /* 溫度顯示 */
+        .temp-display {
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin: 10px 0;
+            text-shadow: 2px 2px 0 var(--cat-dark);
+        }
+
+        .temp-minmax {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .weather-details p {
+            font-size: 1.2rem;
+            margin: 8px 0;
+        }
+
+        /* --- 未來時段區塊 --- */
+        #future-forecasts {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap; /* RWD 支援 */
+            justify-content: center;
+        }
+
+        .future-card {
+            background-color: var(--cat-yellow);
+            border: 3px dashed var(--cat-pink);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            flex: 1 1 250px; /* RWD 支援 */
+            min-width: 200px;
+            transition: all 0.3s ease;
+        }
+
+        .future-card:hover {
+            background-color: var(--cat-pink);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .future-card:hover .weather-icon {
+            animation: bounce 0.8s;
+        }
+
+        .future-card .period-name {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--cat-accent);
+            margin-bottom: 5px;
+        }
+
+        .future-card:hover .period-name {
+            color: white;
+        }
+
+        .future-card .weather-icon {
+            font-size: 3rem;
+            animation: none;
+            margin: 5px auto 10px;
+        }
+
+        .future-card .temp-minmax {
+            font-size: 1.1rem;
+            margin: 5px 0;
+        }
+        
+        .future-card .rain-info {
+            font-size: 0.95rem;
+            color: var(--cat-dark);
+        }
+
+        /* --- RWD 響應式設計 --- */
+        @media (max-width: 768px) {
+            .weather-app {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .current-header {
+                font-size: 1.2rem;
+            }
+
+            .weather-icon {
+                font-size: 4rem;
+            }
+
+            .temp-display {
+                font-size: 3rem;
+            }
+
+            .temp-minmax {
+                font-size: 1.2rem;
+            }
+
+            #future-forecasts {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .future-card {
+                flex: 1 1 100%;
+                min-width: unset;
+            }
+        }
+
+        /* --- CSS 動畫定義 --- */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-app">
+        <h1>🐱 臺中市天氣預報</h1>
+        
+        <div id="loading">正在努力抓取貓咪氣象資訊... 請稍候 🐾</div>
+        <div id="error-message" style="display: none;"></div>
+
+        <div id="forecast-container" style="display: none;">
+            <div id="current-forecast">
+                </div>
+            
+            <div id="future-forecasts">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://nutc-web-vic-peng.zeabur.app/api/weather/kaohsiung';
+
+        /**
+         * 根據天氣狀況文字回傳對應的可愛 Emoji Icon
+         * @param {string} weatherText 天氣狀況描述
+         * @returns {string} Emoji Icon
+         */
+        function getWeatherIcon(weatherText) {
+            if (weatherText.includes('晴')) {
+                return '☀️';
+            } else if (weatherText.includes('多雲') || weatherText.includes('陰')) {
+                return '☁️';
+            } else if (weatherText.includes('雨')) {
+                return '🌧️';
+            } else if (weatherText.includes('雷')) {
+                return '⛈️';
+            } else if (weatherText.includes('雪')) {
+                return '❄️';
+            } else if (weatherText.includes('霧')) {
+                return '🌫️';
+            }
+            return '🐾'; // 預設貓掌
+        }
+
+        /**
+         * 根據時間判斷時段名稱 (早晨、下午、晚上)
+         * @param {string} isoDateTime 格式為 YYYY-MM-DD HH:mm:ss 的時間字串
+         * @returns {string} 時段名稱
+         */
+        function getPeriodName(isoDateTime) {
+            const hour = new Date(isoDateTime).getHours();
+            if (hour >= 5 && hour < 12) {
+                return '🌅 喵～早晨';
+            } else if (hour >= 12 && hour < 18) {
+                return '🌞 喵～下午';
+            } else {
+                return '🌙 喵～晚上';
+            }
+        }
+
+        /**
+         * 判斷給定的預報時段是否為當前時段 (即 startTime 最接近現在時間且尚未結束)
+         * @param {string} startTime 預報的開始時間 (ISO 格式)
+         * @param {string} endTime 預報的結束時間 (ISO 格式)
+         * @returns {boolean} 是否為當前時段
+         */
+        function isCurrentPeriod(startTime, endTime) {
+            const now = new Date();
+            const start = new Date(startTime);
+            const end = new Date(endTime);
+            // 判斷條件：現在時間在 startTime 和 endTime 之間 (且 startTime 必須是過去式)
+            // 由於 API 資料結構通常是連續且不重複的時段，我們只需判斷現在時間是否落在該區間內即可。
+            return now >= start && now < end;
+        }
+
+        /**
+         * 渲染主要天氣資訊區塊 (當前時段)
+         * @param {object} forecast 當前時段的預報資料
+         * @param {string} city 城市名稱
+         */
+        function renderCurrentForecast(forecast, city) {
+            const periodName = getPeriodName(forecast.startTime);
+            const icon = getWeatherIcon(forecast.weather);
+            
+            document.getElementById('current-forecast').innerHTML = `
+                <div class="current-header">
+                    <span>${city} - **${periodName}**</span>
+                </div>
+                <div class="weather-icon">${icon}</div>
+                <p class="weather-text">**${forecast.weather}**</p>
+                <p class="temp-display">${forecast.maxTemp.split('°')[0]}°</p>
+                <div class="weather-details">
+                    <p class="temp-minmax">
+                        **🌡️ ${forecast.minTemp} ~ ${forecast.maxTemp}**
+                    </p>
+                    <p>💧 降雨機率: **${forecast.rain}**</p>
+                    <p>😊 舒適度: **${forecast.comfort}**</p>
+                </div>
+            `;
+        }
+        
+        /**
+         * 渲染未來時段卡片
+         * @param {object} forecast 未來時段的預報資料
+         * @returns {string} HTML 結構字串
+         */
+        function renderFutureCard(forecast) {
+            const periodName = getPeriodName(forecast.startTime);
+            const icon = getWeatherIcon(forecast.weather);
+
+            return `
+                <div class="future-card">
+                    <p class="period-name">${periodName.replace('喵～', '')}</p>
+                    <div class="weather-icon">${icon}</div>
+                    <p class="weather-text">${forecast.weather}</p>
+                    <p class="temp-minmax">
+                        🌡️ **${forecast.minTemp.replace('°C', '')} ~ ${forecast.maxTemp}**
+                    </p>
+                    <p class="rain-info">💧 ${forecast.rain}</p>
+                </div>
+            `;
+        }
+
+        /**
+         * 主函式：抓取並渲染天氣資料
+         */
+        async function fetchAndRenderWeather() {
+            const loading = document.getElementById('loading');
+            const errorMessage = document.getElementById('error-message');
+            const forecastContainer = document.getElementById('forecast-container');
+            const currentForecastDiv = document.getElementById('current-forecast');
+            const futureForecastsDiv = document.getElementById('future-forecasts');
+
+            loading.style.display = 'block';
+            errorMessage.style.display = 'none';
+            forecastContainer.style.display = 'none';
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                if (!data.success || !data.data || !data.data.forecasts || data.data.forecasts.length === 0) {
+                    throw new Error('API 回傳資料結構錯誤或無預報資料。');
+                }
+
+                const forecasts = data.data.forecasts;
+                
+                let currentIndex = -1;
+                for(let i = 0; i < forecasts.length; i++) {
+                    if (isCurrentPeriod(forecasts[i].startTime, forecasts[i].endTime)) {
+                        currentIndex = i;
+                        break;
+                    }
+                }
+                
+                // 如果沒找到當前時段，預設取第一個時段為當前 (例如 API 資料已過期或時間判斷問題)
+                if (currentIndex === -1) {
+                    currentIndex = 0;
+                }
+
+                const currentForecast = forecasts[currentIndex];
+                const futureForecasts = forecasts.filter((_, index) => index !== currentIndex); // 過濾掉當前時段
+
+                // 1. 渲染當前時段
+                renderCurrentForecast(currentForecast, data.data.city);
+                
+                // 2. 渲染未來時段
+                futureForecastsDiv.innerHTML = futureForecasts.map(renderFutureCard).join('');
+
+                // 顯示內容
+                loading.style.display = 'none';
+                forecastContainer.style.display = 'block';
+
+            } catch (error) {
+                console.error('天氣資料抓取失敗:', error);
+                loading.style.display = 'none';
+                errorMessage.textContent = `❌ 糟糕！貓咪找不到天氣資訊了: ${error.message}`;
+                errorMessage.style.display = 'block';
+            }
+        }
+
+        // 頁面載入完成後執行
+        document.addEventListener('DOMContentLoaded', fetchAndRenderWeather);
+    </script>
+</body>
+</html>
